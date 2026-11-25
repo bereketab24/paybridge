@@ -1,0 +1,79 @@
+plugins {
+    java
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.cyclonedx)
+}
+
+group = "com.paybridge"
+version = "0.1.0-SNAPSHOT"
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+// SR-21: every resolvable configuration is pinned by gradle.lockfile.
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+dependencies {
+    implementation(platform(libs.spring.boot.bom))
+    implementation(platform(libs.spring.modulith.bom))
+
+    implementation(libs.spring.boot.starter.webmvc)
+    implementation(libs.spring.boot.starter.security)
+    implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.actuator)
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.liquibase)
+    implementation(libs.spring.modulith.starter.core)
+    runtimeOnly(libs.postgresql)
+
+    testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.spring.boot.starter.webmvc.test)
+    testImplementation(libs.spring.boot.starter.security.test)
+    testImplementation(libs.spring.boot.testcontainers)
+    testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.testcontainers.junit.jupiter)
+    testImplementation(libs.spring.modulith.starter.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xlint:all", "-Werror", "-parameters"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+// The executable jar is the only artifact that ships; the plain jar is not needed.
+tasks.jar {
+    enabled = false
+}
+
+tasks.bootJar {
+    archiveFileName = "paybridge-backend.jar"
+}
+
+tasks.cyclonedxBom {
+    includeConfigs = listOf("runtimeClasspath")
+    projectType = "application"
+    includeLicenseText = false
+}
+
+// Writes gradle.lockfile for every resolvable configuration:
+//   ./gradlew resolveAndLockAll --write-locks
+tasks.register("resolveAndLockAll") {
+    notCompatibleWithConfigurationCache("Resolves configurations at execution time")
+    doFirst {
+        require(gradle.startParameter.isWriteDependencyLocks) {
+            "$path must be run with the --write-locks flag"
+        }
+    }
+    doLast {
+        configurations.filter { it.isCanBeResolved }.forEach { it.resolve() }
+    }
+}

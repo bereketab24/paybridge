@@ -1,0 +1,35 @@
+# Manual: regenerates gradle.lockfile and gradle/verification-metadata.xml on a clean runner and
+# pushes them to a new branch for review. Never pushes to main.
+name: Refresh dependency locks
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  locks:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+      - run: ./gradlew resolveAndLockAll build cyclonedxBom --write-locks --write-verification-metadata sha256
+      - name: Push to a review branch
+        run: |
+          branch="chore/dependency-locks-${GITHUB_RUN_ID}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A -- '*gradle.lockfile' gradle/verification-metadata.xml
+          git commit -m "chore: refresh dependency locks and verification metadata"
+          git push origin "$branch"

@@ -1,0 +1,8 @@
+# Test profile: the Testcontainers PostgreSQL connection (@ServiceConnection) replaces these values.
+spring:
+  datasource:
+    url: jdbc:postgresql://replaced-by-testcontainers/paybridge
+    username: unused
+    password: unused
+  liquibase:
+    enabled: true

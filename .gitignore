@@ -1,0 +1,23 @@
+# Build output
+.gradle/
+build/
+backend/build/
+frontend/dist/
+frontend/node_modules/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# Secrets and local configuration (SR-18): never committed
+.env
+.env.*
+!.env.example
+deploy/nginx/certs/
+*.pem
+*.key
+*.p12
+*.jks

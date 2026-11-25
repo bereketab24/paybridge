@@ -1,0 +1,78 @@
+# Local and demo deployment. Only the proxy publishes ports to the host (minimal attack surface).
+#   1. cp .env.example .env   and fill in the passwords
+#   2. ./gradlew :backend:bootJar && (cd frontend && npm ci && npm run build)
+#   3. mkcert -cert-file deploy/nginx/certs/cert.pem -key-file deploy/nginx/certs/key.pem localhost
+#   4. docker compose up --build
+
+name: paybridge
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+      POSTGRES_USER: ${DB_OWNER_USER:?set in .env}
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set in .env}
+      DB_APP_USER: ${DB_APP_USER:?set in .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./deploy/postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: applies migrations with the owner role, then exits. The app never sees these credentials.
+  migrate:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: migrate
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_OWNER_USER: ${DB_OWNER_USER}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+      DB_APP_USER: unused
+      DB_APP_PASSWORD: unused
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+    restart: "no"
+
+  app:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_APP_USER: ${DB_APP_USER}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  proxy:
+    image: nginx:1.29-alpine
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/certs:/etc/nginx/certs:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - app
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  db-data: {}

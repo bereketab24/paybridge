@@ -1,0 +1,15 @@
+# One-shot migration run: `SPRING_PROFILES_ACTIVE=migrate`.
+# Uses the schema owner role, applies Liquibase changesets, then exits. The serving application
+# never holds these credentials (D4, D8 in the threat model).
+spring:
+  main:
+    web-application-type: none
+  datasource:
+    username: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: none
+  liquibase:
+    enabled: true
+    change-log: classpath:db/changelog/db.changelog-master.yaml
