@@ -1,3 +1,6 @@
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
+
 plugins {
     java
     alias(libs.plugins.spring.boot)
@@ -58,9 +61,10 @@ tasks.bootJar {
     archiveFileName = "paybridge-backend.jar"
 }
 
-tasks.cyclonedxBom {
+// SR-21: the SBOM describes what ships, so only the runtime classpath is included.
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
     includeConfigs = listOf("runtimeClasspath")
-    projectType = "application"
+    projectType = Component.Type.APPLICATION
     includeLicenseText = false
 }
 

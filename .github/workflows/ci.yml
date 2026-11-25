@@ -46,7 +46,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       # Compiles with warnings as errors, runs unit, module-boundary and security tests
       # (Testcontainers PostgreSQL), then writes the CycloneDX SBOM.
-      - run: ./gradlew build cyclonedxBom
+      - run: ./gradlew build :backend:cyclonedxBom
       - name: Upload SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
