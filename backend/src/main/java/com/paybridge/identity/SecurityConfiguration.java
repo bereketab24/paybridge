@@ -1,38 +1,67 @@
 package com.paybridge.identity;
 
+import com.paybridge.platform.SecurityEvents;
+import jakarta.servlet.DispatcherType;
+import java.time.Clock;
+import java.util.Map;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /**
- * Central web security configuration (SR-05, D3 in the threat model).
+ * Central web security configuration (SR-04, SR-05, D3 in the threat model).
  *
- * <p>Deny by default: every request that no rule explicitly allows is refused. Rules for
- * dashboard and API endpoints are added here as the identity module is built.
+ * <p>Deny by default: a request no rule allows is refused. Each endpoint below is listed explicitly,
+ * and method-level {@code @PreAuthorize} rules apply the permission matrix on top.
  */
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    HttpSessionSecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, HttpSessionSecurityContextRepository contextRepository,
+                                            RateLimiter rateLimiter, SecurityEvents events, Clock clock) throws Exception {
         http
+            .securityContext(context -> context.securityContextRepository(contextRepository))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/actuator/health").permitAll()
+                .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/api/auth/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/mfa",
+                    "/api/invitations/accept", "/api/invitations/confirm",
+                    "/api/password-reset/request", "/api/password-reset/complete").permitAll()
+                .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             // SR-04: CSRF tokens for the single-page dashboard (cookie read by the SPA, sent back in a header).
             .csrf(csrf -> csrf.spa())
-            // Unauthenticated callers get a bare 401, never a login page or a redirect.
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
+            .exceptionHandling(ex -> ex
+                // Unauthenticated callers get a bare 401, never a login page or a redirect.
+                .authenticationEntryPoint((request, response, e) ->
+                    ProblemResponses.write(response, 401, "Unauthorized", "Authentication required"))
+                .accessDeniedHandler((request, response, e) -> {
+                    events.failure("authorization_denied", Map.of("path", request.getRequestURI()));
+                    ProblemResponses.write(response, 403, "Forbidden", "Access denied");
+                }))
             .headers(headers -> headers
                 .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
+            .addFilterBefore(new AuthRateLimitFilter(rateLimiter, events), CsrfFilter.class)
+            .addFilterAfter(new AbsoluteSessionTimeoutFilter(clock, events), SecurityContextHolderFilter.class)
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
@@ -40,13 +69,13 @@ class SecurityConfiguration {
     }
 
     /**
-     * Placeholder until the identity module stores real users. Declaring it stops Spring Boot from
-     * creating a default user and printing its generated password to the log (SR-16).
+     * Login is handled by {@link AuthController}, not Spring's form login. Declaring this bean stops
+     * Spring Boot from creating a default user and printing its generated password to the log (SR-16).
      */
     @Bean
     UserDetailsService userDetailsService() {
         return username -> {
-            throw new UsernameNotFoundException("No users are configured");
+            throw new UsernameNotFoundException("Form login is disabled");
         };
     }
 }
