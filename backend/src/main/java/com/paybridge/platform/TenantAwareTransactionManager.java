@@ -15,6 +15,9 @@ import org.springframework.transaction.TransactionDefinition;
  * <p>{@code set_config(..., true)} is the parameterized form of {@code SET LOCAL}: the value ends with
  * the transaction, so a pooled connection can never carry one tenant into the next request. Work
  * outside a transaction has no tenant at all, and the policies then return no rows (fail secure).
+ *
+ * <p>Resolving the tenant can load the security context from the session store, so the session store
+ * must never use this manager; it has its own (identity's {@code SessionStoreConfiguration}).
  */
 public class TenantAwareTransactionManager extends JdbcTransactionManager {
 
