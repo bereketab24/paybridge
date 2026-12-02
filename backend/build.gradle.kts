@@ -36,6 +36,9 @@ dependencies {
     implementation(libs.spring.modulith.starter.core)
     implementation(libs.bouncycastle.bcprov)
     implementation(libs.stripe.java)
+    // stripe-java's model classes carry Gson annotations but declare Gson as runtime-only, so javac warns
+    // (and -Werror fails) when it reads them. Gson is already on the runtime classpath at this version.
+    compileOnly(libs.gson) { isTransitive = false }
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
