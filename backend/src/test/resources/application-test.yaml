@@ -1,8 +1,17 @@
-# Test profile: the Testcontainers PostgreSQL connection (@ServiceConnection) replaces these values.
+# Test profile. Database connections come from TestcontainersConfiguration.
 spring:
-  datasource:
-    url: jdbc:postgresql://replaced-by-testcontainers/paybridge
-    username: unused
-    password: unused
   liquibase:
     enabled: true
+  datasource:
+    hikari:
+      # Fail fast and loudly instead of hanging: lock waits error after 5 s, slow pool checkouts after
+      # 5 s, and a connection held for over 10 s is logged with the stack that took it.
+      connection-init-sql: SET lock_timeout = '5s'
+      connection-timeout: 5000
+      leak-detection-threshold: 10000
+
+paybridge:
+  public-url: http://localhost
+  security:
+    # Test-only key (32 zero bytes). Real keys come from the environment.
+    totp-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
