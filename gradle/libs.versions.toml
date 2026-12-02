@@ -7,6 +7,8 @@ spring-modulith = "2.2.0"
 cyclonedx = "3.6.1"
 bouncycastle = "1.87"
 stripe = "34.2.0"
+# Compile-only: stripe-java exposes Gson annotations in its model classes (see backend/build.gradle.kts).
+gson = "2.14.0"
 jqwik = "1.10.2"
 
 [libraries]
@@ -26,6 +28,7 @@ spring-modulith-starter-core = { module = "org.springframework.modulith:spring-m
 # Required by Spring Security's Argon2PasswordEncoder (SR-01).
 bouncycastle-bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 stripe-java = { module = "com.stripe:stripe-java", version.ref = "stripe" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
 spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
