@@ -8,16 +8,16 @@ spring:
     # Runtime role: no table ownership, no BYPASSRLS, no schema changes (TB3, D4).
     username: ${DB_APP_USER}
     password: ${DB_APP_PASSWORD}
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
   # Migrations never run inside the serving application; see application-migrate.yaml.
   liquibase:
     enabled: false
   mvc:
     problemdetails:
       enabled: true
+  session:
+    jdbc:
+      # The schema is owned by Liquibase; the runtime role cannot create tables.
+      initialize-schema: never
 
 server:
   # Behind the nginx reverse proxy, which terminates TLS (SR-19).
@@ -45,3 +45,7 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    # Mail outages must not mark the payment API as down.
+    mail:
+      enabled: false

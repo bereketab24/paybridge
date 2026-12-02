@@ -1,3 +1,5 @@
+# Every schema change is a reviewed, versioned SQL file applied by the migrate container with the
+# owner role (D4). Plain SQL keeps grants and row-level security policies readable in review.
 databaseChangeLog:
   - changeSet:
       id: 0001-baseline
@@ -5,3 +7,6 @@ databaseChangeLog:
       changes:
         - tagDatabase:
             tag: baseline
+  - include:
+      file: sql/0002-spring-session.sql
+      relativeToChangelogFile: true
