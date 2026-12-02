@@ -1,7 +1,7 @@
 package com.paybridge.apikeys;
 
 import com.paybridge.platform.StepUp;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -42,15 +42,17 @@ class ApiKeyController {
 
     @PostMapping
     @PreAuthorize("@access.has('MANAGE_API_KEYS')")
-    ResponseEntity<ApiKeyService.CreatedKey> create(@Valid @RequestBody CreateRequest body, HttpSession session) {
-        StepUp.requireFresh(session, clock);
+    ResponseEntity<ApiKeyService.CreatedKey> create(@Valid @RequestBody CreateRequest body, HttpServletRequest request) {
+        // getSession(false): asking for the session must never create one (API clients have none).
+        StepUp.requireFresh(request.getSession(false), clock);
         return oneTimeSecret(keys.create(body.label().strip()));
     }
 
     @PostMapping("/{id}/rotate")
     @PreAuthorize("@access.has('MANAGE_API_KEYS')")
-    ResponseEntity<ApiKeyService.CreatedKey> rotate(@PathVariable UUID id, HttpSession session) {
-        StepUp.requireFresh(session, clock);
+    ResponseEntity<ApiKeyService.CreatedKey> rotate(@PathVariable UUID id, HttpServletRequest request) {
+        // getSession(false): asking for the session must never create one (API clients have none).
+        StepUp.requireFresh(request.getSession(false), clock);
         return oneTimeSecret(keys.rotate(id));
     }
 
