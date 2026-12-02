@@ -105,6 +105,9 @@ class AccessControlTests {
         for (Role role : List.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.AUDITOR)) {
             callers.put(role, accounts.login(accounts.enrol(role, merchant)));
         }
+        Accounts.TestUser keyOwner = accounts.enrol(Role.MERCHANT_OWNER, merchant);
+        String key = accounts.createApiKey(accounts.login(keyOwner), keyOwner, "matrix test");
+        callers.put(Role.API_CLIENT, accounts.client().withApiKey(key));
 
         List<String> wrong = new ArrayList<>();
         for (Rule rule : rules(merchant)) {
@@ -141,7 +144,7 @@ class AccessControlTests {
         Set<Role> adminOnly = EnumSet.of(Role.PLATFORM_ADMIN);
         Set<Role> ownerOnly = EnumSet.of(Role.MERCHANT_OWNER);
         return List.of(
-            new Rule("GET /api/merchant", EnumSet.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.AUDITOR),
+            new Rule("GET /api/merchant", EnumSet.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.AUDITOR, Role.API_CLIENT),
                 c -> c.get("/api/merchant")),
             new Rule("POST /api/admin/merchants", adminOnly,
                 c -> c.post("/api/admin/merchants", ApiClient.json("name", "Denied Ltd", "ownerEmail", Accounts.uniqueEmail()))),
@@ -161,6 +164,10 @@ class AccessControlTests {
             new Rule("POST user MFA reset", ownerOnly, c -> c.post("/api/users/" + ANY + "/mfa-reset", "{}")),
             new Rule("GET /api/audit", EnumSet.of(Role.PLATFORM_ADMIN, Role.MERCHANT_OWNER, Role.AUDITOR),
                 c -> c.get("/api/audit")),
-            new Rule("GET /api/audit/verify", adminOnly, c -> c.get("/api/audit/verify")));
+            new Rule("GET /api/audit/verify", adminOnly, c -> c.get("/api/audit/verify")),
+            new Rule("GET /api/api-keys", ownerOnly, c -> c.get("/api/api-keys")),
+            new Rule("POST /api/api-keys", ownerOnly, c -> c.post("/api/api-keys", ApiClient.json("label", "denied"))),
+            new Rule("POST rotate key", ownerOnly, c -> c.post("/api/api-keys/" + ANY + "/rotate", "{}")),
+            new Rule("DELETE key", ownerOnly, c -> c.delete("/api/api-keys/" + ANY)));
     }
 }

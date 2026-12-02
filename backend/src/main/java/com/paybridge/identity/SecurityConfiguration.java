@@ -1,5 +1,6 @@
 package com.paybridge.identity;
 
+import com.paybridge.platform.BearerAuthenticator;
 import com.paybridge.platform.SecurityEvents;
 import jakarta.servlet.DispatcherType;
 import java.time.Clock;
@@ -35,7 +36,8 @@ class SecurityConfiguration {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, HttpSessionSecurityContextRepository contextRepository,
-                                            RateLimiter rateLimiter, SecurityEvents events, Clock clock) throws Exception {
+                                            RateLimiter rateLimiter, SecurityEvents events, Clock clock,
+                                            BearerAuthenticator bearerAuthenticator) throws Exception {
         http
             .securityContext(context -> context.securityContextRepository(contextRepository))
             .authorizeHttpRequests(auth -> auth
@@ -48,7 +50,9 @@ class SecurityConfiguration {
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             // SR-04: CSRF tokens for the single-page dashboard (cookie read by the SPA, sent back in a header).
-            .csrf(csrf -> csrf.spa())
+            // API clients authenticate with a key in a header that a browser never adds on its own, so
+            // cross-site request forgery does not apply to them.
+            .csrf(csrf -> csrf.spa().ignoringRequestMatchers(BearerTokenFilter::hasBearer))
             .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
             .exceptionHandling(ex -> ex
                 // Unauthenticated callers get a bare 401, never a login page or a redirect.
@@ -63,6 +67,7 @@ class SecurityConfiguration {
                 .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
             .addFilterBefore(new AuthRateLimitFilter(rateLimiter, events), CsrfFilter.class)
             .addFilterAfter(new AbsoluteSessionTimeoutFilter(clock, events), SecurityContextHolderFilter.class)
+            .addFilterBefore(new BearerTokenFilter(bearerAuthenticator, rateLimiter, events), CsrfFilter.class)
             .httpBasic(AbstractHttpConfigurer::disable)
             .formLogin(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable);
