@@ -19,6 +19,23 @@ spring:
       # The schema is owned by Liquibase; the runtime role cannot create tables.
       initialize-schema: never
 
+paybridge:
+  # Base URL used in invitation and reset links.
+  public-url: ${PUBLIC_URL}
+  security:
+    # 32 random bytes, Base64. Encrypts TOTP secrets at rest (SR-02).
+    totp-encryption-key: ${TOTP_ENCRYPTION_KEY}
+  bootstrap:
+    # Optional: invites the first platform admin on an empty system.
+    admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
+    admin-invite-token: ${BOOTSTRAP_ADMIN_INVITE_TOKEN:}
+
+logging:
+  structured:
+    # SR-16: security events as JSON with every field, including the correlation id from the MDC.
+    format:
+      console: ecs
+
 server:
   # Behind the nginx reverse proxy, which terminates TLS (SR-19).
   forward-headers-strategy: framework
