@@ -49,6 +49,27 @@ public final class ApiClient {
         return send(postRequest(path, json), true);
     }
 
+    public HttpResponse<String> put(String path, String json) {
+        return withCsrf("PUT", path, json);
+    }
+
+    public HttpResponse<String> delete(String path) {
+        return withCsrf("DELETE", path, null);
+    }
+
+    private HttpResponse<String> withCsrf(String method, String path, String json) {
+        if (!cookies.containsKey("XSRF-TOKEN")) {
+            get("/api/auth/csrf");
+        }
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path));
+        if (json == null) {
+            builder.method(method, HttpRequest.BodyPublishers.noBody());
+        } else {
+            builder.header("Content-Type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(json));
+        }
+        return send(builder, true);
+    }
+
     public HttpResponse<String> postWithoutCsrf(String path, String json) {
         return send(postRequest(path, json), false);
     }

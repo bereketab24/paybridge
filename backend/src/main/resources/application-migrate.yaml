@@ -10,3 +10,6 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
+    parameters:
+      # Grants and revokes in the changesets name the runtime role explicitly (D4).
+      app_role: ${DB_APP_USER}

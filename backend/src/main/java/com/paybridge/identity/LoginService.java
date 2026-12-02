@@ -49,7 +49,7 @@ class LoginService {
         }
         UserAccount user = found.get();
         boolean correct = hasher.matches(password, user.passwordHash());
-        if (user.locked() || !user.active()) {
+        if (user.locked() || !user.active() || !merchantActive(user)) {
             events.failure("login_password", Map.of("reason", user.locked() ? "locked" : "disabled", "user", user.id()));
             throw new InvalidCredentialsException();
         }
@@ -79,7 +79,7 @@ class LoginService {
 
     private UserAccount verifyCode(UUID userId, String code, String eventType) {
         UserAccount user = users.findById(userId).orElseThrow(InvalidCredentialsException::new);
-        if (user.locked() || !user.active()) {
+        if (user.locked() || !user.active() || !merchantActive(user)) {
             events.failure(eventType, Map.of("reason", "locked_or_disabled", "user", user.id()));
             throw new InvalidCredentialsException();
         }
@@ -90,6 +90,10 @@ class LoginService {
             throw new InvalidCredentialsException();
         }
         return user;
+    }
+
+    private boolean merchantActive(UserAccount user) {
+        return user.merchantId() == null || users.merchantActive(user.merchantId());
     }
 
     private void recordFailure(UUID userId, String eventType) {
