@@ -30,11 +30,18 @@ public final class ApiClient {
     private final String clientIp;
     private final Map<String, String> cookies = new LinkedHashMap<>();
     private final Map<String, String> lastSetCookie = new LinkedHashMap<>();
+    private String bearer;
 
     public ApiClient(int port) {
         this.baseUrl = "http://localhost:" + port;
         int n = NEXT_IP.getAndIncrement();
         this.clientIp = "10." + ((n >> 16) & 0xFF) + "." + ((n >> 8) & 0xFF) + "." + (n & 0xFF);
+    }
+
+    /** Authenticate every request with an API key, as a merchant backend does; no cookies or CSRF token. */
+    public ApiClient withApiKey(String key) {
+        this.bearer = key;
+        return this;
     }
 
     public HttpResponse<String> get(String path) {
@@ -43,7 +50,7 @@ public final class ApiClient {
 
     /** POST with the CSRF header, fetching the token first if this client has none yet. */
     public HttpResponse<String> post(String path, String json) {
-        if (!cookies.containsKey("XSRF-TOKEN")) {
+        if (bearer == null && !cookies.containsKey("XSRF-TOKEN")) {
             get("/api/auth/csrf");
         }
         return send(postRequest(path, json), true);
@@ -58,7 +65,7 @@ public final class ApiClient {
     }
 
     private HttpResponse<String> withCsrf(String method, String path, String json) {
-        if (!cookies.containsKey("XSRF-TOKEN")) {
+        if (bearer == null && !cookies.containsKey("XSRF-TOKEN")) {
             get("/api/auth/csrf");
         }
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path));
@@ -112,6 +119,9 @@ public final class ApiClient {
             builder.header("Cookie", cookies.entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + entry.getValue())
                 .collect(Collectors.joining("; ")));
+        }
+        if (bearer != null) {
+            builder.header("Authorization", "Bearer " + bearer);
         }
         if (withCsrf && cookies.containsKey("XSRF-TOKEN")) {
             builder.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));

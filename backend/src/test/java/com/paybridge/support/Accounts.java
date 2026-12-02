@@ -89,6 +89,14 @@ public final class Accounts {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(204);
     }
 
+    /** Creates an API key as the given (logged-in) owner, with step-up, and returns the key. */
+    public String createApiKey(ApiClient owner, TestUser ownerUser, String label) {
+        stepUp(owner, ownerUser);
+        HttpResponse<String> created = owner.post("/api/api-keys", json("label", label));
+        assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+        return JsonPath.read(created.body(), "$.key");
+    }
+
     public String currentCode(String secret) {
         return TestTotp.code(secret, clock.instant().getEpochSecond());
     }
