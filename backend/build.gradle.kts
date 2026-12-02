@@ -55,6 +55,11 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.test {
     useJUnitPlatform()
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = providers.environmentVariable("CI").isPresent
+    }
 }
 
 // The executable jar is the only artifact that ships; the plain jar is not needed.
