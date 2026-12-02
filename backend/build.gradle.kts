@@ -29,9 +29,13 @@ dependencies {
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.validation)
     implementation(libs.spring.boot.starter.actuator)
-    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.jdbc)
+    implementation(libs.spring.boot.starter.session.jdbc)
+    implementation(libs.spring.boot.starter.mail)
     implementation(libs.spring.boot.starter.liquibase)
     implementation(libs.spring.modulith.starter.core)
+    implementation(libs.bouncycastle.bcprov)
+    implementation(libs.stripe.java)
     runtimeOnly(libs.postgresql)
 
     testImplementation(libs.spring.boot.starter.test)
@@ -41,6 +45,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.spring.modulith.starter.test)
+    testImplementation(libs.jqwik)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
