@@ -3,7 +3,7 @@ package com.paybridge.identity;
 import com.paybridge.platform.CurrentPrincipal;
 import com.paybridge.platform.Role;
 import com.paybridge.platform.StepUp;
-import jakarta.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -58,8 +58,9 @@ class UserManagementController {
     @PutMapping("/{id}/role")
     @PreAuthorize("@access.has('MANAGE_MERCHANT_USERS')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changeRole(@PathVariable UUID id, @Valid @RequestBody RoleRequest body, HttpSession session) {
-        StepUp.requireFresh(session, clock);
+    void changeRole(@PathVariable UUID id, @Valid @RequestBody RoleRequest body, HttpServletRequest request) {
+        // getSession(false): asking for the session must never create one (API clients have none).
+        StepUp.requireFresh(request.getSession(false), clock);
         administration.changeRole(merchant(), id, body.role());
     }
 
