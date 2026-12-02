@@ -47,12 +47,16 @@ class SecurityConfiguration {
                     "/api/invitations/accept", "/api/invitations/confirm",
                     "/api/password-reset/request", "/api/password-reset/complete",
                     "/api/mfa-reset/accept", "/api/mfa-reset/confirm").permitAll()
+                // Stripe webhooks: authenticated by their signature, never by a session (SR-10).
+                .requestMatchers(HttpMethod.POST, "/api/webhooks/stripe", "/api/webhooks/stripe/connect").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             // SR-04: CSRF tokens for the single-page dashboard (cookie read by the SPA, sent back in a header).
             // API clients authenticate with a key in a header that a browser never adds on its own, so
             // cross-site request forgery does not apply to them.
-            .csrf(csrf -> csrf.spa().ignoringRequestMatchers(BearerTokenFilter::hasBearer))
+            .csrf(csrf -> csrf.spa()
+                .ignoringRequestMatchers(BearerTokenFilter::hasBearer)
+                .ignoringRequestMatchers("/api/webhooks/stripe", "/api/webhooks/stripe/connect"))
             .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
             .exceptionHandling(ex -> ex
                 // Unauthenticated callers get a bare 401, never a login page or a redirect.

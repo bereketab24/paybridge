@@ -15,3 +15,9 @@ paybridge:
   security:
     # Test-only key (32 zero bytes). Real keys come from the environment.
     totp-encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  stripe:
+    # Tests never reach Stripe: a fake gateway replaces the client. Webhook signatures are computed
+    # by the tests with these values.
+    secret-key: unused-in-tests
+    webhook-secret: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    connect-webhook-secret: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb

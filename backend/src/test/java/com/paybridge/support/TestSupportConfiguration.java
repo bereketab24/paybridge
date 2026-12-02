@@ -18,4 +18,10 @@ public class TestSupportConfiguration {
     RecordingNotifier recordingNotifier() {
         return new RecordingNotifier();
     }
+
+    @Bean
+    @Primary
+    FakeStripeGateway fakeStripeGateway() {
+        return new FakeStripeGateway();
+    }
 }

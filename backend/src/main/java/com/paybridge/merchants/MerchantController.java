@@ -2,12 +2,16 @@ package com.paybridge.merchants;
 
 import com.paybridge.identity.UserAdministration;
 import com.paybridge.platform.Role;
+import com.paybridge.platform.StepUp;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -29,16 +33,26 @@ class MerchantController {
 
     private final MerchantService merchants;
     private final UserAdministration users;
+    private final Clock clock;
 
-    MerchantController(MerchantService merchants, UserAdministration users) {
+    MerchantController(MerchantService merchants, UserAdministration users, Clock clock) {
         this.merchants = merchants;
         this.users = users;
+        this.clock = clock;
     }
 
     @GetMapping("/api/merchant")
     @PreAuthorize("@access.has('VIEW_OWN_MERCHANT')")
     MerchantService.Merchant own() {
         return merchants.own();
+    }
+
+    /** F7: a link to Stripe's hosted payout pages, behind step-up. */
+    @PostMapping("/api/merchant/payout-link")
+    @PreAuthorize("@access.has('CHANGE_PAYOUT')")
+    Map<String, String> payoutLink(HttpServletRequest request) {
+        StepUp.requireFresh(request.getSession(false), clock);
+        return Map.of("url", merchants.payoutSetupLink());
     }
 
     @PostMapping("/api/admin/merchants")

@@ -77,6 +77,15 @@ public final class ApiClient {
         return send(builder, true);
     }
 
+    /** A raw POST with exactly the given headers, as an external system like Stripe sends it. */
+    public HttpResponse<String> postRaw(String path, String body, String contentType, Map<String, String> headers) {
+        HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(baseUrl + path))
+            .header("Content-Type", contentType)
+            .POST(HttpRequest.BodyPublishers.ofString(body));
+        headers.forEach(builder::header);
+        return send(builder, false);
+    }
+
     public HttpResponse<String> postWithoutCsrf(String path, String json) {
         return send(postRequest(path, json), false);
     }
