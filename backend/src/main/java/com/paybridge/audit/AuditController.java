@@ -54,8 +54,9 @@ class AuditController {
     @PreAuthorize("hasRole('PLATFORM_ADMIN')")
     @Transactional(readOnly = true)
     public Map<String, Object> verify() {
-        Long broken = jdbc.sql("SELECT audit_verify()").query(rs -> rs.next() ? rs.getObject(1, Long.class) : null);
-        return broken == null ? Map.of("intact", true) : Map.of("intact", false, "firstBrokenSeq", broken);
+        // Sequence numbers start at 1, so 0 stands for "no broken entry".
+        long broken = jdbc.sql("SELECT coalesce(audit_verify(), 0)").query(Long.class).single();
+        return broken == 0 ? Map.of("intact", true) : Map.of("intact", false, "firstBrokenSeq", broken);
     }
 
     public record AuditEntry(long seq, Instant occurredAt, String actor, String actorRole, String action,
