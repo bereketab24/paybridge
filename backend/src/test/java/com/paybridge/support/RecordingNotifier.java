@@ -42,6 +42,11 @@ public final class RecordingNotifier implements Notifier {
         throw new AssertionError("No message to " + to + " with a " + path + " link");
     }
 
+    /** Whether a message to {@code to} whose subject contains {@code subjectPart} was sent. */
+    public boolean received(String to, String subjectPart) {
+        return messages.stream().anyMatch(m -> m.to().equalsIgnoreCase(to) && m.subject().contains(subjectPart));
+    }
+
     record Message(String to, String subject, String body) {
     }
 }

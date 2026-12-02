@@ -25,6 +25,11 @@ paybridge:
   security:
     # 32 random bytes, Base64. Encrypts TOTP secrets at rest (SR-02).
     totp-encryption-key: ${TOTP_ENCRYPTION_KEY}
+  stripe:
+    # Test-mode keys only (sk_test_..., whsec_...). Never committed; see .env.example.
+    secret-key: ${STRIPE_SECRET_KEY}
+    webhook-secret: ${STRIPE_WEBHOOK_SECRET}
+    connect-webhook-secret: ${STRIPE_CONNECT_WEBHOOK_SECRET}
   bootstrap:
     # Optional: invites the first platform admin on an empty system.
     admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}

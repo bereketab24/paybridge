@@ -45,7 +45,8 @@ class AccessControlTests {
         "GET /api/auth/csrf", "POST /api/auth/login", "POST /api/auth/mfa",
         "POST /api/invitations/accept", "POST /api/invitations/confirm",
         "POST /api/password-reset/request", "POST /api/password-reset/complete",
-        "POST /api/mfa-reset/accept", "POST /api/mfa-reset/confirm");
+        "POST /api/mfa-reset/accept", "POST /api/mfa-reset/confirm",
+        "POST /api/webhooks/stripe", "POST /api/webhooks/stripe/connect");
 
     private static final UUID ANY = UUID.fromString("00000000-0000-4000-8000-000000000001");
 
@@ -165,6 +166,15 @@ class AccessControlTests {
             new Rule("GET /api/audit", EnumSet.of(Role.PLATFORM_ADMIN, Role.MERCHANT_OWNER, Role.AUDITOR),
                 c -> c.get("/api/audit")),
             new Rule("GET /api/audit/verify", adminOnly, c -> c.get("/api/audit/verify")),
+            new Rule("POST /api/payments", EnumSet.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.API_CLIENT),
+                c -> c.post("/api/payments", "{\"amount\":1000,\"currency\":\"EUR\",\"description\":\"denied\"}")),
+            new Rule("GET /api/payments", EnumSet.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.AUDITOR, Role.API_CLIENT),
+                c -> c.get("/api/payments")),
+            new Rule("GET /api/payments/{id}", EnumSet.of(Role.MERCHANT_OWNER, Role.MERCHANT_OPERATOR, Role.AUDITOR, Role.API_CLIENT),
+                c -> c.get("/api/payments/" + ANY)),
+            new Rule("GET /api/payments/export", EnumSet.of(Role.MERCHANT_OWNER, Role.AUDITOR), c -> c.get("/api/payments/export")),
+            new Rule("GET /api/admin/merchants/summary", adminOnly, c -> c.get("/api/admin/merchants/summary")),
+            new Rule("POST /api/merchant/payout-link", ownerOnly, c -> c.post("/api/merchant/payout-link", "{}")),
             new Rule("GET /api/api-keys", ownerOnly, c -> c.get("/api/api-keys")),
             new Rule("POST /api/api-keys", ownerOnly, c -> c.post("/api/api-keys", ApiClient.json("label", "denied"))),
             new Rule("POST rotate key", ownerOnly, c -> c.post("/api/api-keys/" + ANY + "/rotate", "{}")),

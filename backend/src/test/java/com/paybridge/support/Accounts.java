@@ -51,6 +51,18 @@ public final class Accounts {
         return id;
     }
 
+    /** A merchant with a (fake) connected Stripe account, ready to take payments. */
+    public static UUID connectedMerchant() {
+        UUID id = merchant();
+        TestcontainersConfiguration.ownerJdbc().sql("UPDATE merchants SET stripe_account_id = :account WHERE id = :id")
+            .param("account", stripeAccount(id)).param("id", id).update();
+        return id;
+    }
+
+    public static String stripeAccount(UUID merchantId) {
+        return "acct_fake" + merchantId.toString().replace("-", "").substring(0, 12);
+    }
+
     public static UUID userId(String email) {
         return TestcontainersConfiguration.ownerJdbc().sql("SELECT id FROM users WHERE email = :email")
             .param("email", email).query(UUID.class).single();
