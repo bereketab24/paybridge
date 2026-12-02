@@ -138,14 +138,14 @@ class TenantIsolationTests {
     @Test
     void runtimeRoleCannotInsertUpdateOrDeleteAuditRows() {
         assertThatThrownBy(() -> jdbc.sql("UPDATE audit_log SET action = 'rewritten'").update())
-            .isInstanceOf(DataAccessException.class).hasMessageContaining("permission denied");
+            .isInstanceOf(DataAccessException.class).hasStackTraceContaining("permission denied");
         assertThatThrownBy(() -> jdbc.sql("DELETE FROM audit_log").update())
-            .isInstanceOf(DataAccessException.class).hasMessageContaining("permission denied");
+            .isInstanceOf(DataAccessException.class).hasStackTraceContaining("permission denied");
         assertThatThrownBy(() -> jdbc.sql("""
                 INSERT INTO audit_log (occurred_at, actor, actor_role, action, target_type, target_id, details, prev_hash, hash)
                 VALUES (now(), 'x', 'x', 'forged', 'x', 'x', '{}', 'x', 'x')
                 """).update())
-            .isInstanceOf(DataAccessException.class).hasMessageContaining("permission denied");
+            .isInstanceOf(DataAccessException.class).hasStackTraceContaining("permission denied");
     }
 
     @Test
@@ -156,7 +156,7 @@ class TenantIsolationTests {
         assertThatThrownBy(() -> TenantContext.runAs(merchantA, () -> tx.execute(status -> jdbc.sql(
                 "SELECT audit_append(:other, 'x', 'x', 'forged', 'x', 'x', '{}'::jsonb)")
             .param("other", merchantB).query(Long.class).single())))
-            .isInstanceOf(DataAccessException.class).hasMessageContaining("does not match");
+            .isInstanceOf(DataAccessException.class).hasStackTraceContaining("does not match");
     }
 
     @Test
