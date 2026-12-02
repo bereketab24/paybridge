@@ -2,6 +2,8 @@ package com.paybridge;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -26,6 +28,15 @@ public class TestcontainersConfiguration {
         return container;
     }
 
+    /**
+     * A connection as the schema owner, for test fixtures and for checks the runtime role is not
+     * allowed to make. Never used by the application under test.
+     */
+    public static JdbcClient ownerJdbc() {
+        return JdbcClient.create(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(),
+            POSTGRES.getPassword()));
+    }
+
     @Bean
     DynamicPropertyRegistrar postgresProperties() {
         return registry -> {
@@ -35,6 +46,7 @@ public class TestcontainersConfiguration {
             registry.add("spring.liquibase.url", POSTGRES::getJdbcUrl);
             registry.add("spring.liquibase.user", POSTGRES::getUsername);
             registry.add("spring.liquibase.password", POSTGRES::getPassword);
+            registry.add("spring.liquibase.parameters.app_role", () -> APP_USER);
         };
     }
 }

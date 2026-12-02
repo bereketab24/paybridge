@@ -19,6 +19,7 @@ class SessionRevoker {
     }
 
     void revokeAll(UUID userId) {
+        // Spring Session indexes each session by the principal name, which is the user id.
         sessions.findByPrincipalName(userId.toString()).keySet().forEach(sessions::deleteById);
     }
 }

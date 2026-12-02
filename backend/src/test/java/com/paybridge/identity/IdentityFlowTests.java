@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.jayway.jsonpath.JsonPath;
 import com.paybridge.TestcontainersConfiguration;
 import com.paybridge.platform.Role;
+import com.paybridge.support.Accounts;
 import com.paybridge.support.ApiClient;
 import com.paybridge.support.MutableClock;
 import com.paybridge.support.RecordingNotifier;
@@ -76,7 +77,7 @@ class IdentityFlowTests {
     @Test
     void invitationTokenWorksOnlyOnce() {
         String email = uniqueEmail();
-        invitations.invite(email, Role.AUDITOR, UUID.randomUUID(), null);
+        invitations.invite(email, Role.AUDITOR, Accounts.merchant(), null);
         String token = notifier.latestToken(email, "/invite");
         ApiClient browser = client();
         String secret = JsonPath.read(browser.post("/api/invitations/accept", json("token", token, "password", PASSWORD)).body(),
@@ -93,7 +94,7 @@ class IdentityFlowTests {
     @Test
     void enrolmentRejectsWeakPasswordsAndWrongCodes() {
         String email = uniqueEmail();
-        invitations.invite(email, Role.MERCHANT_OPERATOR, UUID.randomUUID(), null);
+        invitations.invite(email, Role.MERCHANT_OPERATOR, Accounts.merchant(), null);
         String token = notifier.latestToken(email, "/invite");
         ApiClient browser = client();
 
@@ -305,7 +306,7 @@ class IdentityFlowTests {
     /** Runs the real invitation flow: invite, accept with a password, confirm with a first code. */
     private TestUser enrol(Role role) {
         String email = uniqueEmail();
-        invitations.invite(email, role, role == Role.PLATFORM_ADMIN ? null : UUID.randomUUID(), null);
+        invitations.invite(email, role, role == Role.PLATFORM_ADMIN ? null : Accounts.merchant(), null);
         String token = notifier.latestToken(email, "/invite");
         ApiClient browser = client();
         HttpResponse<String> accepted = browser.post("/api/invitations/accept", json("token", token, "password", PASSWORD));

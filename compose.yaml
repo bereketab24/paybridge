@@ -33,7 +33,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       DB_OWNER_USER: ${DB_OWNER_USER}
       DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
-      DB_APP_USER: unused
+      DB_APP_USER: ${DB_APP_USER}
       DB_APP_PASSWORD: unused
     depends_on:
       db:

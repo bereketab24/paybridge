@@ -43,7 +43,8 @@ class SecurityConfiguration {
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/mfa",
                     "/api/invitations/accept", "/api/invitations/confirm",
-                    "/api/password-reset/request", "/api/password-reset/complete").permitAll()
+                    "/api/password-reset/request", "/api/password-reset/complete",
+                    "/api/mfa-reset/accept", "/api/mfa-reset/confirm").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll())
             // SR-04: CSRF tokens for the single-page dashboard (cookie read by the SPA, sent back in a header).

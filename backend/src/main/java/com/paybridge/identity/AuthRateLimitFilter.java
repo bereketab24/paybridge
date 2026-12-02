@@ -24,7 +24,8 @@ class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final Set<String> PATHS = Set.of(
         "/api/auth/login", "/api/auth/mfa", "/api/auth/step-up",
         "/api/invitations/accept", "/api/invitations/confirm",
-        "/api/password-reset/request", "/api/password-reset/complete");
+        "/api/password-reset/request", "/api/password-reset/complete",
+        "/api/mfa-reset/accept", "/api/mfa-reset/confirm");
 
     private final RateLimiter limiter;
     private final SecurityEvents events;

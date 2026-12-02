@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -102,6 +103,7 @@ class AuthController {
     }
 
     @PostMapping("/step-up")
+    @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void stepUp(@Valid @RequestBody CodeRequest body, HttpServletRequest request) {
         PayBridgePrincipal principal = CurrentPrincipal.require();
@@ -114,6 +116,7 @@ class AuthController {
     }
 
     @PostMapping("/logout")
+    @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void logout(HttpServletRequest request) {
         events.success("logout", Map.of());
@@ -125,6 +128,7 @@ class AuthController {
     }
 
     @GetMapping("/me")
+    @PreAuthorize("isAuthenticated()")
     MeResponse me() {
         return MeResponse.of(CurrentPrincipal.require());
     }

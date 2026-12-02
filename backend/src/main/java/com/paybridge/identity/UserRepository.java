@@ -4,6 +4,7 @@ import com.paybridge.platform.Role;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -95,6 +96,46 @@ class UserRepository {
     void updatePassword(UUID id, String passwordHash) {
         jdbc.sql("UPDATE users SET password_hash = :hash, failed_logins = 0, locked_until = NULL WHERE id = :id")
             .param("id", id).param("hash", passwordHash).update();
+    }
+
+    List<UserAccount> findByMerchant(UUID merchantId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM users WHERE merchant_id = :merchant ORDER BY created_at")
+            .param("merchant", merchantId).query(UserRepository::map).list();
+    }
+
+    /** A user of the given merchant, locked for the rest of the transaction; empty for any other merchant. */
+    Optional<UserAccount> lockInMerchant(UUID id, UUID merchantId) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM users WHERE id = :id AND merchant_id = :merchant FOR UPDATE")
+            .param("id", id).param("merchant", merchantId).query(UserRepository::map).optional();
+    }
+
+    /**
+     * Locks and counts the merchant's active owners. Two owners demoting each other at the same moment
+     * queue on these row locks, so the last owner can never be removed.
+     */
+    int lockActiveOwners(UUID merchantId) {
+        return jdbc.sql("SELECT id FROM users WHERE merchant_id = :merchant AND role = 'MERCHANT_OWNER'"
+                + " AND status = 'ACTIVE' ORDER BY id FOR UPDATE")
+            .param("merchant", merchantId).query(UUID.class).list().size();
+    }
+
+    void updateRole(UUID id, Role role) {
+        jdbc.sql("UPDATE users SET role = :role WHERE id = :id").param("id", id).param("role", role.name()).update();
+    }
+
+    void disable(UUID id) {
+        jdbc.sql("UPDATE users SET status = 'DISABLED' WHERE id = :id").param("id", id).update();
+    }
+
+    void replaceTotpSecret(UUID id, String encryptedSecret, long lastStep) {
+        jdbc.sql("UPDATE users SET totp_secret = :secret, last_totp_step = :step WHERE id = :id")
+            .param("id", id).param("secret", encryptedSecret).param("step", lastStep).update();
+    }
+
+    /** Users of a suspended merchant cannot log in (F1). Asked through a definer function: no tenant yet. */
+    boolean merchantActive(UUID merchantId) {
+        return jdbc.sql("SELECT merchant_is_active(:merchant)").param("merchant", merchantId)
+            .query(Boolean.class).single();
     }
 
     private static UserAccount map(ResultSet rs, int row) throws SQLException {
