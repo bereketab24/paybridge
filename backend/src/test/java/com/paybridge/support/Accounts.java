@@ -59,6 +59,19 @@ public final class Accounts {
         return id;
     }
 
+    /** A payment the customer has already paid, as if Stripe's completed event had arrived. */
+    public static UUID paidPayment(UUID merchantId, long amount) {
+        UUID id = UUID.randomUUID();
+        TestcontainersConfiguration.ownerJdbc().sql("""
+                INSERT INTO payments (id, merchant_id, amount, currency, description, status, created_by,
+                                      stripe_checkout_session_id, stripe_payment_intent_id, paid_at)
+                VALUES (:id, :merchant, :amount, 'eur', 'Paid order', 'PAID', 'test', :session, :intent, now())
+                """)
+            .param("id", id).param("merchant", merchantId).param("amount", amount)
+            .param("session", "cs_test_" + id).param("intent", "pi_test_" + id).update();
+        return id;
+    }
+
     public static String stripeAccount(UUID merchantId) {
         return "acct_fake" + merchantId.toString().replace("-", "").substring(0, 12);
     }

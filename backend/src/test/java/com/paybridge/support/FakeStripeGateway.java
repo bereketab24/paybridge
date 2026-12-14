@@ -11,6 +11,7 @@ public final class FakeStripeGateway implements StripeGateway {
     private final List<CheckoutRequest> checkouts = new CopyOnWriteArrayList<>();
     private final List<RefundRequest> refunds = new CopyOnWriteArrayList<>();
     private volatile boolean failing;
+    private volatile String refundStatus = "succeeded";
 
     @Override
     public String createConnectedAccount(UUID merchantId, String merchantName) {
@@ -33,10 +34,15 @@ public final class FakeStripeGateway implements StripeGateway {
     }
 
     @Override
-    public String createRefund(RefundRequest request) {
+    public RefundResult createRefund(RefundRequest request) {
         failIfAsked();
         refunds.add(request);
-        return "re_fake" + random(16);
+        return new RefundResult("re_fake" + random(16), refundStatus);
+    }
+
+    /** The status Stripe reports for new refunds: succeeded (default) or pending. */
+    public void setRefundStatus(String status) {
+        this.refundStatus = status;
     }
 
     public CheckoutRequest lastCheckout() {
