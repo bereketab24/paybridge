@@ -6,12 +6,21 @@ const CSRF_COOKIE = "XSRF-TOKEN";
 const CSRF_HEADER = "X-XSRF-TOKEN";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
+/** An RFC 9457 problem response from the API. */
 export class ApiError extends Error {
   readonly status: number;
+  readonly type: string;
+  readonly detail: string;
 
-  constructor(status: number) {
-    super(`Request failed with status ${status}`);
+  constructor(status: number, type: string, detail: string) {
+    super(detail || `Request failed with status ${status}`);
     this.status = status;
+    this.type = type;
+    this.detail = detail;
+  }
+
+  get stepUpRequired(): boolean {
+    return this.status === 401 && this.type.endsWith("step-up-required");
   }
 }
 
@@ -25,7 +34,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const method = (init.method ?? "GET").toUpperCase();
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
-
+  if (init.body !== undefined) {
+    headers.set("Content-Type", "application/json");
+  }
   if (!SAFE_METHODS.has(method)) {
     const token = readCookie(CSRF_COOKIE);
     if (token) {
@@ -35,7 +46,32 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const response = await fetch(path, { ...init, method, headers, credentials: "same-origin" });
   if (!response.ok) {
-    throw new ApiError(response.status);
+    let type = "about:blank";
+    let detail = "";
+    try {
+      const problem = (await response.json()) as { type?: string; detail?: string; title?: string };
+      type = problem.type ?? type;
+      detail = problem.detail ?? problem.title ?? "";
+    } catch {
+      // Not a problem document; the status alone is enough.
+    }
+    throw new ApiError(response.status, type, detail);
+  }
+  if (response.status === 204 || response.headers.get("Content-Length") === "0") {
+    return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+export const api = {
+  get: <T,>(path: string) => apiFetch<T>(path),
+  post: <T,>(path: string, body: unknown = {}, headers: Record<string, string> = {}) =>
+    apiFetch<T>(path, { method: "POST", body: JSON.stringify(body), headers }),
+  put: <T,>(path: string, body: unknown) => apiFetch<T>(path, { method: "PUT", body: JSON.stringify(body) }),
+  del: <T,>(path: string) => apiFetch<T>(path, { method: "DELETE" }),
+};
+
+/** Fetches the CSRF cookie once at start-up; Spring Security issues it lazily. */
+export function primeCsrf(): Promise<unknown> {
+  return apiFetch("/api/auth/csrf");
 }
