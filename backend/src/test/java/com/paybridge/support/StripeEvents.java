@@ -58,4 +58,13 @@ public final class StripeEvents {
             """.formatted(eventId, com.stripe.Stripe.API_VERSION, Instant.now().getEpochSecond(), accountId, accountId,
             accountId, accountId, last4);
     }
+
+    public static String refundUpdated(String eventId, UUID merchantId, UUID refundId, String status) {
+        return """
+            {"id":"%s","object":"event","api_version":"%s","created":%d,"type":"refund.updated","livemode":false,
+             "data":{"object":{"id":"re_test_%s","object":"refund","amount":2000,"currency":"eur","status":"%s",
+               "metadata":{"merchant_id":"%s","refund_id":"%s"}}}}
+            """.formatted(eventId, com.stripe.Stripe.API_VERSION, Instant.now().getEpochSecond(),
+            refundId.toString().substring(0, 8), status, merchantId, refundId);
+    }
 }

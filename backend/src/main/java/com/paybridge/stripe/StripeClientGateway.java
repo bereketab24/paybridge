@@ -3,6 +3,7 @@ package com.paybridge.stripe;
 import com.stripe.StripeClient;
 import com.stripe.exception.StripeException;
 import com.stripe.model.Account;
+import com.stripe.model.Refund;
 import com.stripe.model.checkout.Session;
 import com.stripe.net.RequestOptions;
 import com.stripe.param.AccountCreateParams;
@@ -101,7 +102,7 @@ class StripeClientGateway implements StripeGateway {
     }
 
     @Override
-    public String createRefund(RefundRequest request) {
+    public RefundResult createRefund(RefundRequest request) {
         RefundCreateParams params = RefundCreateParams.builder()
             .setPaymentIntent(request.paymentIntentId())
             .setAmount(request.amount())
@@ -109,7 +110,8 @@ class StripeClientGateway implements StripeGateway {
             .putMetadata("merchant_id", request.merchantId().toString())
             .putMetadata("refund_id", request.refundId().toString())
             .build();
-        return call(() -> stripe.v1().refunds().create(params, idempotent("refund-" + request.refundId())).getId());
+        Refund refund = call(() -> stripe.v1().refunds().create(params, idempotent("refund-" + request.refundId())));
+        return new RefundResult(refund.getId(), refund.getStatus());
     }
 
     private static RequestOptions idempotent(String key) {

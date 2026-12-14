@@ -6,10 +6,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -28,8 +28,8 @@ public final class ApiClient {
 
     private final String baseUrl;
     private final String clientIp;
-    private final Map<String, String> cookies = new LinkedHashMap<>();
-    private final Map<String, String> lastSetCookie = new LinkedHashMap<>();
+    private final Map<String, String> cookies = new ConcurrentHashMap<>();
+    private final Map<String, String> lastSetCookie = new ConcurrentHashMap<>();
     private String bearer;
 
     public ApiClient(int port) {
@@ -54,6 +54,16 @@ public final class ApiClient {
             get("/api/auth/csrf");
         }
         return send(postRequest(path, json), true);
+    }
+
+    /** POST with extra headers (for example Idempotency-Key), CSRF handled as usual. */
+    public HttpResponse<String> post(String path, String json, Map<String, String> headers) {
+        if (bearer == null && !cookies.containsKey("XSRF-TOKEN")) {
+            get("/api/auth/csrf");
+        }
+        HttpRequest.Builder builder = postRequest(path, json);
+        headers.forEach(builder::header);
+        return send(builder, true);
     }
 
     public HttpResponse<String> put(String path, String json) {

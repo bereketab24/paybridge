@@ -8,6 +8,7 @@ import com.stripe.model.Account;
 import com.stripe.model.BankAccount;
 import com.stripe.model.Event;
 import com.stripe.model.ExternalAccount;
+import com.stripe.model.Refund;
 import com.stripe.model.StripeObject;
 import com.stripe.model.checkout.Session;
 import java.sql.Types;
@@ -43,13 +44,15 @@ class WebhookProcessor {
     private final JdbcClient jdbc;
     private final TransactionTemplate transactions;
     private final MerchantService merchants;
+    private final RefundService refunds;
     private final SecurityEvents events;
 
     WebhookProcessor(JdbcClient jdbc, PlatformTransactionManager transactionManager, MerchantService merchants,
-                     SecurityEvents events) {
+                     RefundService refunds, SecurityEvents events) {
         this.jdbc = jdbc;
         this.transactions = new TransactionTemplate(transactionManager);
         this.merchants = merchants;
+        this.refunds = refunds;
         this.events = events;
     }
 
@@ -57,6 +60,7 @@ class WebhookProcessor {
         switch (source == Source.CONNECT ? "connect:" + event.getType() : event.getType()) {
             case "checkout.session.completed", "checkout.session.async_payment_succeeded" -> checkout(event, PaymentStatus.PAID);
             case "checkout.session.expired" -> checkout(event, PaymentStatus.EXPIRED);
+            case "refund.created", "refund.updated" -> refundUpdated(event);
             case "connect:account.updated" -> accountUpdated(event);
             default -> events.success("webhook_ignored", Map.of("type", event.getType(), "event", event.getId()));
         }
@@ -114,6 +118,18 @@ class WebhookProcessor {
             .update();
         events.success("payment_" + target.name().toLowerCase(Locale.ROOT), Map.of("payment", paymentId));
         return "applied";
+    }
+
+    private void refundUpdated(Event event) {
+        Optional<Refund> refund = object(event, Refund.class);
+        Map<String, String> metadata = refund.map(Refund::getMetadata).orElse(Map.of());
+        Optional<UUID> merchant = uuid(metadata.get("merchant_id"));
+        Optional<UUID> refundId = uuid(metadata.get("refund_id"));
+        if (refund.isEmpty() || merchant.isEmpty() || refundId.isEmpty()) {
+            events.failure("webhook_unattributed", Map.of("type", event.getType(), "event", event.getId()));
+            return;
+        }
+        inTenant(merchant.get(), event, () -> refunds.applyStripeStatus(refundId.get(), refund.get().getStatus()));
     }
 
     private void accountUpdated(Event event) {

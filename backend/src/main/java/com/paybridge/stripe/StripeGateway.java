@@ -25,7 +25,7 @@ public interface StripeGateway {
     CheckoutSession createCheckoutSession(CheckoutRequest request);
 
     /** A refund of a destination charge, reversing the transfer to the merchant (F6). */
-    String createRefund(RefundRequest request);
+    RefundResult createRefund(RefundRequest request);
 
     record CheckoutRequest(UUID paymentId, UUID merchantId, String destinationAccount, long amount, String currency,
                            String description, String successUrl, String cancelUrl) {
@@ -36,6 +36,10 @@ public interface StripeGateway {
 
     /** {@code refundId} doubles as Stripe's idempotency key, so a retried call never refunds twice (SR-08). */
     record RefundRequest(UUID refundId, UUID merchantId, String paymentIntentId, long amount) {
+    }
+
+    /** Stripe's refund id and status: {@code succeeded}, {@code pending} or {@code failed}. */
+    record RefundResult(String id, String status) {
     }
 
     /** Stripe could not be reached or refused the call. The caller's transaction rolls back. */
