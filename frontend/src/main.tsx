@@ -2,9 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
+import "./styles.css";
 
 // In-memory cache only: no persistence plugin, so payment data never reaches browser storage.
-// The cache is cleared on logout once authentication lands.
+// The cache is cleared on logout.
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
