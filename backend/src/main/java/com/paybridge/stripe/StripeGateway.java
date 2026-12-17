@@ -12,8 +12,11 @@ import org.springframework.web.server.ResponseStatusException;
  */
 public interface StripeGateway {
 
-    /** An Express connected account for a newly onboarded merchant (F1). */
-    String createConnectedAccount(UUID merchantId, String merchantName);
+    /**
+     * An Express connected account for a newly onboarded merchant (F1). Stripe requires a contact email at
+     * creation; the first owner's address is used.
+     */
+    String createConnectedAccount(UUID merchantId, String merchantName, String contactEmail);
 
     /**
      * A link to Stripe-hosted pages where the owner enters or changes payout details: onboarding until
