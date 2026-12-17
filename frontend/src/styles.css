@@ -38,3 +38,8 @@ th { color: #57606a; font-weight: 600; }
 .dialog { background: #fff; border-radius: 8px; padding: 1.25rem; width: 400px; display: flex; flex-direction: column; gap: .75rem; }
 .row { display: flex; gap: .5rem; }
 dl.card { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.5rem; } dt { color: #57606a; } dd { margin: 0; }
+
+.qr {
+  display: block;
+  margin: 12px auto;
+}

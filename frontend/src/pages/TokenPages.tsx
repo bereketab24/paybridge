@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api/client";
 import { tokenFromFragment, type Enrolment } from "../types";
+import { QrCode } from "../QrCode";
 
 function errorText(e: unknown): string {
   return e instanceof ApiError && e.detail ? e.detail : "Something went wrong. Try again.";
@@ -59,9 +60,10 @@ export function Enrol({ kind }: { kind: "invitation" | "mfa-reset" }) {
           </form>
         ) : (
           <form onSubmit={confirm}>
-            <p>Add this account to your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis). Enter the key manually:</p>
+            <p>Scan this code with your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Aegis):</p>
+            <QrCode value={enrolment.otpauthUri} />
+            <p className="muted">Can't scan it? Enter this key manually:</p>
             <code className="secret">{enrolment.secret.replace(/(.{4})/g, "$1 ").trim()}</code>
-            <p className="muted">Or open this link on the phone: <a href={enrolment.otpauthUri}>otpauth link</a></p>
             <label>First code from the app<input inputMode="numeric" pattern="\d{6}" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} /></label>
             <button type="submit">Confirm</button>
           </form>
