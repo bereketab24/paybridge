@@ -13,6 +13,8 @@ import com.stripe.param.checkout.SessionCreateParams;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +24,8 @@ class StripeClientGateway implements StripeGateway {
 
     /** Unpaid Checkout Sessions expire after an hour, so stale links cannot be paid later. */
     private static final Duration SESSION_LIFETIME = Duration.ofHours(1);
+
+    private static final Logger LOG = LoggerFactory.getLogger(StripeClientGateway.class);
 
     private final StripeClient stripe;
 
@@ -122,6 +126,10 @@ class StripeClientGateway implements StripeGateway {
         try {
             return call.run();
         } catch (StripeException e) {
+            // Stripe's own explanation, never the request or the key: needed to diagnose refusals such as a
+            // missing Connect setting, which the client only sees as a generic 502.
+            LOG.warn("Stripe call failed: status={} code={} requestId={} message={}", e.getStatusCode(), e.getCode(),
+                e.getRequestId(), e.getMessage());
             throw new StripeUnavailableException(e);
         }
     }
