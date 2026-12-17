@@ -14,7 +14,7 @@ public final class FakeStripeGateway implements StripeGateway {
     private volatile String refundStatus = "succeeded";
 
     @Override
-    public String createConnectedAccount(UUID merchantId, String merchantName) {
+    public String createConnectedAccount(UUID merchantId, String merchantName, String contactEmail) {
         failIfAsked();
         return "acct_fake" + random(12);
     }

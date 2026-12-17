@@ -34,8 +34,9 @@ class StripeClientGateway implements StripeGateway {
     }
 
     @Override
-    public String createConnectedAccount(UUID merchantId, String merchantName) {
+    public String createConnectedAccount(UUID merchantId, String merchantName, String contactEmail) {
         AccountCreateParams params = AccountCreateParams.builder()
+            .setEmail(contactEmail)
             // Express-style control: Stripe hosts onboarding and the payout dashboard, the platform pays
             // fees and carries losses. Configured through controller, which replaces the deprecated type.
             .setController(AccountCreateParams.Controller.builder()

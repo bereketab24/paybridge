@@ -66,7 +66,7 @@ public class MerchantService {
         UUID id = UUID.randomUUID();
         jdbc.sql("INSERT INTO merchants (id, name) VALUES (:id, :name)").param("id", id).param("name", name).update();
         // If Stripe refuses, the whole onboarding rolls back: no merchant exists without its account.
-        String account = stripe.createConnectedAccount(id, name);
+        String account = stripe.createConnectedAccount(id, name, ownerEmail);
         jdbc.sql("UPDATE merchants SET stripe_account_id = :account WHERE id = :id")
             .param("account", account).param("id", id).update();
         invitations.invite(ownerEmail, Role.MERCHANT_OWNER, id, CurrentPrincipal.require().subjectId());
