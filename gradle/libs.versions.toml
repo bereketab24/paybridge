@@ -8,7 +8,7 @@ cyclonedx = "3.6.1"
 bouncycastle = "1.87"
 stripe = "34.2.0"
 # Compile-only: stripe-java exposes Gson annotations in its model classes (see backend/build.gradle.kts).
-gson = "2.14.0"
+gson = "2.15.0"
 jqwik = "1.10.2"
 
 [libraries]
