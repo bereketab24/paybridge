@@ -2,7 +2,7 @@
 # Transitive versions are pinned by gradle.lockfile; artifact checksums by gradle/verification-metadata.xml.
 
 [versions]
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 spring-modulith = "2.2.0"
 cyclonedx = "3.6.1"
 bouncycastle = "1.87"
